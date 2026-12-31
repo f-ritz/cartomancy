@@ -10,7 +10,9 @@ class Cartomancy : Window {
     string[] suits={"Hearts","Diamonds","Clubs","Spades"};
     string[] ranks="Ace Two Three Four Five Six Seven Eight Nine Ten Jack Queen King".Split(' ');
     string[] shortNames="A 2 3 4 5 6 7 8 9 10 J Q K".Split(' ');
-    string[] definitions=File.ReadAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"cards.txt"));
+    string[] definitions=Read("cards.txt").Split(new[]{"\n===\n"},StringSplitOptions.None);
+    static string Read(string file){return File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,file)).Replace("\r","");}
+    ScrollViewer side;
     List<int> spread=new List<int>();
     TextBox query=new TextBox{Width=218,Padding=new Thickness(8),Margin=new Thickness(5)};
     ComboBox filter=new ComboBox{Width=140,Margin=new Thickness(5),Padding=new Thickness(7)};
@@ -45,6 +47,7 @@ class Cartomancy : Window {
     bool Matches(int i){
         string q=query.Text.Trim().ToLowerInvariant();
         if(filter.SelectedIndex>0 && i/13!=filter.SelectedIndex-1)return false;
+        if(Enumerable.Range(0,52).Any(n=>NameOf(n).ToLowerInvariant()==q))return NameOf(i).ToLowerInvariant()==q;
         string key=q.Replace(" ","");
         for(int s=0;s<4;s++)key=key.Replace("♥♦♣♠"[s],suits[s].ToLowerInvariant()[0]);
         if(Enumerable.Range(0,52).Any(n=>Code(n).ToLowerInvariant()==key))return Code(i).ToLowerInvariant()==key;
@@ -52,7 +55,7 @@ class Cartomancy : Window {
     }
     bool building;
     void Draw(){
-        deck.Children.Clear();line.Children.Clear();details.Children.Clear();actions.Children.Clear();
+        side.ScrollToTop();deck.Children.Clear();line.Children.Clear();details.Children.Clear();actions.Children.Clear();
         var hits=Enumerable.Range(0,52).Where(Matches).ToArray();
         if(!building && hits.Length>0 && !hits.Contains(selected))selected=hits[0];
         foreach(int i in hits)deck.Children.Add(Face(i,!building));
@@ -84,6 +87,11 @@ class Cartomancy : Window {
         nav.Children.Add(Label("Cartomancy   ",28));
         nav.Children.Add(Btn("Encyclopedia",delegate{building=false;Draw();}));
         nav.Children.Add(Btn("Manual spread",delegate{building=true;if(spread.Count>0)selected=spread.Last();Draw();}));
+        nav.Children.Add(Btn("Reference guide",delegate{
+            var guide=new Window{Title="Suits, numbers and court cards",Owner=this,Width=690,Height=620,Background=Background,Foreground=Foreground,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+            guide.Content=new ScrollViewer{Content=Label(Read("guide.txt"),16),Padding=new Thickness(18),VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+            guide.ShowDialog();
+        }));
         top.Children.Add(nav);
         top.Children.Add(actions);
         top.Children.Add(new ScrollViewer{Content=line,MaxHeight=190,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
@@ -92,7 +100,7 @@ class Cartomancy : Window {
         filter.Items.Add("All suits");foreach(var s in suits)filter.Items.Add(s);filter.SelectedIndex=0;
         search.Children.Add(filter);search.Children.Add(Btn("Reset",delegate{query.Clear();filter.SelectedIndex=0;}));
         top.Children.Add(search);
-        var side=new ScrollViewer{Content=details,Width=270,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        side=new ScrollViewer{Content=details,Width=380,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         DockPanel.SetDock(side,Dock.Right);root.Children.Add(side);
         root.Children.Add(new ScrollViewer{Content=deck,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
         query.TextChanged+=delegate{Draw();};filter.SelectionChanged+=delegate{Draw();};Draw();
@@ -101,6 +109,7 @@ class Cartomancy : Window {
         var app=new Cartomancy();
         if(args.Contains("--test")){try{
             if(app.definitions.Length!=52||app.definitions.Any(String.IsNullOrWhiteSpace))throw new Exception("Incomplete deck");
+            if(!app.definitions[19].Contains("Nest egg") || !app.definitions[49].Contains("Modern Meanings") || !Read("guide.txt").Contains("Basic Suit"))throw new Exception("Reference");
             app.query.Text="7D";if(app.selected!=19||app.deck.Children.Count!=1)throw new Exception("Search");
             app.query.Clear();app.building=true;
             foreach(int i in new[]{19,4,36,49,38,19})app.Face(i,false).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
