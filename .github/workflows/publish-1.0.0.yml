@@ -1,0 +1,23 @@
+name: Publish Cartomancy 1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-1.0.0.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: f-ritz/cartomancy
+    steps:
+      - name: Publish tested installer
+        run: |
+          gh run download 52910110473 -n Cartomancy-Windows
+          test -s Cartomancy-Setup.exe
+          sha256sum Cartomancy-Setup.exe > SHA256SUMS.txt
+          gh release create v1.0.0 Cartomancy-Setup.exe SHA256SUMS.txt --target 995082f9a2ee665c4b3e628c5582655b9dc55fc0 --title 'Cartomancy 1.0.0' --notes 'Download **Cartomancy-Setup.exe** below and run it on Windows 11. The installer is unsigned.
+
+          Search all 52 playing cards by name, code or keyword. Enter physical draws in order, review meanings and rearrange your spread offline. Spreads are cleared when the app closes.'
