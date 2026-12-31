@@ -1,0 +1,17 @@
+name: Windows installer
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile, test and package
+        run: ./build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cartomancy-Windows
+          path: Output/Cartomancy-Setup.exe
+          if-no-files-found: error
