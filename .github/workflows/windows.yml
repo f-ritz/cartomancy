@@ -15,3 +15,20 @@ jobs:
           name: Cartomancy-Windows
           path: Output/Cartomancy-Setup.exe
           if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Release Cartomancy 1.0.1 with Windows icons'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Cartomancy-Windows
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum Cartomancy-Setup.exe > SHA256SUMS.txt
+          gh release create v1.0.1 Cartomancy-Setup.exe SHA256SUMS.txt --target "$GITHUB_SHA" --title 'Cartomancy 1.0.1' --notes 'Adds a multi-resolution playing-card icon to the Windows application and installer. Run Cartomancy-Setup.exe to install or update. The installer is unsigned.'

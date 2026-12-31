@@ -1,6 +1,7 @@
 [Setup]
 AppName=Cartomancy
-AppVersion=1.0.0
+AppVersion=1.0.1
+SetupIconFile=Cartomancy.ico
 AppPublisher=Fritz Wolfram
 DefaultDirName={localappdata}\Programs\Cartomancy
 PrivilegesRequired=lowest
